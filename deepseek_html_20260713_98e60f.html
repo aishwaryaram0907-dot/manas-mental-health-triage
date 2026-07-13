@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Manas – AI Mental Health Triage</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 240px;
+            background: #0f172a;
+            color: #94a3b8;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            flex-shrink: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar .logo {
+            font-size: 26px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sidebar .logo i {
+            color: #3b82f6;
+        }
+        .sidebar .nav-item {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-weight: 500;
+            font-size: 15px;
+            color: #94a3b8;
+            text-decoration: none;
+        }
+        .sidebar .nav-item:hover {
+            background: #1e293b;
+            color: white;
+        }
+        .sidebar .nav-item.active {
+            background: #1e293b;
+            color: white;
+        }
+        .sidebar .nav-item i {
+            width: 20px;
+            text-align: center;
+        }
+        .sidebar .nav-item .badge {
+            margin-left: auto;
+            background: #3b82f6;
+            color: white;
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 30px;
+        }
+        .sidebar .bottom {
+            margin-top: auto;
+            border-top: 1px solid #1e293b;
+            padding-top: 16px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        /* ===== MAIN ===== */
+        .main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 40px;
+            height: 100vh;
+        }
+        .page {
+            display: none;
+            animation: fade 0.3s ease;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fade {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== CARDS ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px 24px;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e2e8f0;
+        }
+        .stat-card .label {
+            font-size: 14px;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+        .stat-card .value.green {
+            color: #16a34a;
+        }
+        .stat-card .value.yellow {
+            color: #ca8a04;
+        }
+        .stat-card .value.red {
+            color: #dc2626;
+        }
+        .stat-card .value.blue {
+            color: #3b82f6;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+        .card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        /* ===== CHARTS (CSS Bars) ===== */
+        .chart-bar-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chart-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .chart-bar-row .label {
+            width: 100px;
+            font-size: 14px;
+            color: #475569;
+        }
+        .chart-bar-track {
+            flex: 1;
+            height: 24px;
+            background: #f1f5f9;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+        .chart-bar-fill {
+            height: 100%;
+            border-radius: 30px;
+            transition: width 0.6s ease;
+        }
+
+        /* ===== TABLE ===== */
+        .table-wrap {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            text-align: left;
+            padding: 12px 16px;
+            background: #f8fafc;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .risk-tag {
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .risk-tag.minimal {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .risk-tag.mild {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .risk-tag.moderate {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+        .risk-tag.severe {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .btn-sm {
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: none;
+            font-weight: 500;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-sm.primary {
+            background: #3b82f6;
+            color: white;
+        }
+        .btn-sm.primary:hover {
+            background: #2563eb;
+        }
+        .btn-sm.outline {
+            background: transparent;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-sm.outline:hover {
+            background: #f1f5f9;
+        }
+
+        /* ===== SCREENING FORM ===== */
+        .screening-step {
+            display: none;
+        }
+        .screening-step.active {
+            display: block;
+        }
+        .question-group {
+            margin-bottom: 20px;
+        }
+        .question-group label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .question-group .options {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .question-group .options label {
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .question-group input,
+        .question-group select {
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            width: 100%;
+            max-width: 300px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .question-group input:focus,
+        .question-group select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .btn {
+            padding: 12px 32px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn.primary {
+            background: #3b82f6;
+            color: white;
+        }
+        .btn.primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+        }
+        .btn.secondary {
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .btn.secondary:hover {
+            background: #cbd5e1;
+        }
+        .btn.success {
+            background: #16a34a;
+            color: white;
+        }
+        .btn.success:hover {
+            background: #15803d;
+        }
+        .flex-btns {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .result-box {
+            padding: 24px;
+            border-radius: 16px;
+            margin-top: 16px;
+        }
+        .result-box.minimal {
+            background: #dcfce7;
+            border: 2px solid #16a34a;
+        }
+        .result-box.mild {
+            background: #dbeafe;
+            border: 2px solid #3b82f6;
+        }
+        .result-box.moderate {
+            background: #fef9c3;
+            border: 2px solid #ca8a04;
+        }
+        .result-box.severe {
+            background: #fee2e2;
+            border: 2px solid #dc2626;
+        }
+        .result-box .score {
+            font-size: 48px;
+            font-weight: 800;
+        }
+        .result-box .action-plan {
+            margin-top: 12px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+        }
+
+        /* ===== HEATMAP ===== */
+        .block-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 16px;
+        }
+        .block-item {
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            color: white;
+        }
+        .block-item .name {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .block-item .level {
+            font-size: 20px;
+            margin-top: 4px;
+        }
+        .block-item.high {
+            background: #dc2626;
+        }
+        .block-item.medium {
+            background: #ca8a04;
+        }
+        .block-item.low {
+            background: #16a34a;
+        }
+        .block-item.unknown {
+            background: #94a3b8;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 72px;
+                padding: 16px 8px;
+            }
+            .sidebar .logo span,
+            .sidebar .nav-item span,
+            .sidebar .nav-item .badge,
+            .sidebar .bottom {
+                display: none;
+            }
+            .sidebar .logo {
+                font-size: 28px;
+                justify-content: center;
+            }
+            .sidebar .nav-item {
+                justify-content: center;
+                padding: 12px;
+            }
+            .sidebar .nav-item i {
+                font-size: 20px;
+            }
+            .main {
+                padding: 16px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .question-group .options {
+                flex-direction: column;
+                gap: 8px;
+            }
+            .block-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+            .main {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fas fa-brain"></i>
+            <span>Manas</span>
+        </div>
+        <nav>
+            <div class="nav-item active" data-page="dashboard">
+                <i class="fas fa-chart-pie"></i>
+                <span>Dashboard</span>
+            </div>
+            <div class="nav-item" data-page="screening">
+                <i class="fas fa-stethoscope"></i>
+                <span>Screening</span>
+                <span class="badge">+New</span>
+            </div>
+            <div class="nav-item" data-page="referrals">
+                <i class="fas fa-ambulance"></i>
+                <span>Referrals</span>
+                <span class="badge" id="referralBadge">0</span>
+            </div>
+            <div class="nav-item" data-page="followups">
+                <i class="fas fa-clock"></i>
+                <span>Follow-ups</span>
+                <span class="badge" id="followupBadge">0</span>
+            </div>
+            <div class="nav-item" data-page="admin">
+                <i class="fas fa-map"></i>
+                <span>Admin Heatmap</span>
+            </div>
+        </nav>
+        <div class="bottom">
+            <i class="fas fa-robot"></i> v2.0 · AI Triage
+        </div>
+    </aside>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main class="main">
+
+        <!-- ===== DASHBOARD ===== -->
+        <section class="page active" id="page-dashboard">
+            <h2 style="margin-bottom:6px;">Dashboard</h2>
+            <p style="color:#64748b;margin-bottom:24px;">Overview of mental health triage activity</p>
+
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card"><div class="label">Total Screenings</div><div class="value blue" id="totalScreenings">0</div></div>
+                <div class="stat-card"><div class="label">High Risk (Severe)</div><div class="value red" id="highRiskCount">0</div></div>
+                <div class="stat-card"><div class="label">Moderate Risk</div><div class="value yellow" id="moderateCount">0</div></div>
+                <div class="stat-card"><div class="label">Referrals Made</div><div class="value blue" id="referralCount">0</div></div>
+                <div class="stat-card"><div class="label">Follow-ups Due</div><div class="value red" id="dueFollowups">0</div></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+                <div class="card">
+                    <h3>Risk Breakdown</h3>
+                    <div class="chart-bar-container" id="riskChart"></div>
+                </div>
+                <div class="card">
+                    <h3>Recent Screenings</h3>
+                    <div id="recentList" style="font-size:14px;color:#475569;">
+                        <p style="color:#94a3b8;">No screenings yet.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SCREENING ===== -->
+        <section class="page" id="page-screening">
+            <h2 style="margin-bottom:6px;">New Screening</h2>
+            <p style="color:#64748b;margin-bottom:24px;">Conduct a PHQ-9 based mental health assessment</p>
+
+            <div class="card">
+                <!-- Step 1: Patient Info -->
+                <div class="screening-step active" id="step1">
+                    <h3>Step 1: Patient Details</h3>
+                    <div class="question-group">
+                        <label>Screening conducted by</label>
+                        <select id="screenerType">
+                            <option value="asha">ASHA Worker</option>
+                            <option value="patient">Patient Self-Referral</option>
+                            <option value="doctor">PHC Doctor</option>
+                        </select>
+                    </div>
+                    <div class="question-group">
+                        <label>ASHA / Worker Name</label>
+                        <input type="text" id="ashaName" placeholder="e.g. Sunita Devi" />
+                    </div>
+                    <div class="question-group">
+                        <label>Patient Age</label>
+                        <input type="number" id="patientAge" placeholder="e.g. 35" />
+                    </div>
+                    <div class="question-group">
+                        <label>Patient Gender</label>
+                        <select id="patientGender">
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="question-group">
+                        <label>Village / Block</label>
+                        <input type="text" id="patientVillage" placeholder="e.g. Dharmapuri" />
+                    </div>
+                    <div class="flex-btns">
+                        <button class="btn primary" onclick="startScreening()"><i class="fas fa-arrow-right"></i> Start Assessment</button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Questions -->
+                <div class="screening-step" id="step2">
+                    <h3>Step 2: PHQ-9 Assessment</h3>
+                    <p style="color:#64748b;margin-bottom:16px;">Over the last 2 weeks, how often have you been bothered by the following?</p>
+                    <div id="questionsContainer"></div>
+                    <div class="flex-btns">
+                        <button class="btn secondary" onclick="prevQuestion()"><i class="fas fa-arrow-left"></i> Back</button>
+                        <button class="btn primary" onclick="nextQuestion()">Next <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                    <p id="qProgress" style="margin-top:12px;font-size:14px;color:#94a3b8;">Question 1 of 9</p>
+                </div>
+
+                <!-- Step 3: Results -->
+                <div class="screening-step" id="step3">
+                    <h3>Step 3: Results & Action Plan</h3>
+                    <div id="resultContainer"></div>
+                    <div class="flex-btns">
+                        <button class="btn secondary" onclick="resetScreening()"><i class="fas fa-redo"></i> New Screening</button>
+                        <button class="btn success" onclick="saveScreening()"><i class="fas fa-save"></i> Save & Refer</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== REFERRALS ===== -->
+        <section class="page" id="page-referrals">
+            <h2 style="margin-bottom:6px;">Referrals</h2>
+            <p style="color:#64748b;margin-bottom:24px;">Track patients referred to PHC / specialists</p>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>ID</th><th>Patient</th><th>Village</th><th>Risk</th><th>Referred To</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="referralTableBody">
+                            <tr><td colspan="7" style="text-align:center;color:#94a3b8;">No referrals yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== FOLLOW-UPS ===== -->
+        <section class="page" id="page-followups">
+            <h2 style="margin-bottom:6px;">Follow-ups</h2>
+            <p style="color:#64748b;margin-bottom:24px;">Patients due for automated check-in calls</p>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>ID</th><th>Patient</th><th>Last Screening</th><th>Risk Level</th><th>Due Date</th><th>Action</th></tr></thead>
+                        <tbody id="followupTableBody">
+                            <tr><td colspan="6" style="text-align:center;color:#94a3b8;">No follow-ups due.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== ADMIN HEATMAP ===== -->
+        <section class="page" id="page-admin">
+            <h2 style="margin-bottom:6px;">District Heatmap</h2>
+            <p style="color:#64748b;margin-bottom:24px;">Mental health risk hotspots based on screening data</p>
+            <div class="card">
+                <div class="block-grid" id="heatmapGrid"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ================================================================
+        // DATA LAYER
+        // ================================================================
+        const PHQ9_QUESTIONS = [
+            "Little interest or pleasure in doing things?",
+            "Feeling down, depressed, or hopeless?",
+            "Trouble falling/staying asleep, or sleeping too much?",
+            "Feeling tired or having little energy?",
+            "Poor appetite or overeating?",
+            "Feeling bad about yourself — or that you are a failure?",
+            "Trouble concentrating on things?",
+            "Moving or speaking so slowly that others could notice? Or the opposite — being so fidgety that you have to move?",
+            "Thoughts that you would be better off dead, or of hurting yourself?"
+        ];
+        const RISK_LEVELS = [
+            { min: 0, max: 4, label: 'Minimal', class: 'minimal', action: 'Provide psychoeducation and lifestyle counseling. No clinical intervention needed.' },
+            { min: 5, max: 9, label: 'Mild', class: 'mild', action: 'Supportive counseling, watchful waiting. Re-screen in 2 weeks.' },
+            { min: 10, max: 14, label: 'Moderate', class: 'moderate', action: 'Schedule PHC visit. Consider brief counseling and referral to Tele-MANAS.' },
+            { min: 15, max: 19, label: 'Moderately Severe', class: 'severe', action: 'URGENT: Refer to PHC doctor immediately. Initiate follow-up call within 48 hours.' },
+            { min: 20, max: 27, label: 'Severe', class: 'severe', action: 'CRITICAL: Immediate referral to nearest mental health professional. Escalate to district helpline.' }
+        ];
+
+        // Sample blocks for heatmap
+        const BLOCKS = ['Dharmapuri', 'Krishnagiri', 'Vellore', 'Tirupattur', 'Ranipet', 'Kanchipuram', 'Chengalpattu', 'Villupuram',
+            'Cuddalore', 'Nagapattinam'
+        ];
+
+        // ================================================================
+        // STATE
+        // ================================================================
+        let patients = JSON.parse(localStorage.getItem('manas_patients')) || [];
+        let currentScreening = { answers: [], step: 0 };
+        let editingId = null;
+
+        // ================================================================
+        // HELPERS
+        // ================================================================
+        function generateId() { return 'MNS-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substr(2,
+                4).toUpperCase(); }
+
+        function savePatients() {
+            localStorage.setItem('manas_patients', JSON.stringify(patients));
+            updateUI();
+        }
+
+        function getRisk(score) {
+            for (let r of RISK_LEVELS) {
+                if (score >= r.min && score <= r.max) return r;
+            }
+            return RISK_LEVELS[0];
+        }
+
+        function today() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function addDays(date, days) {
+            const d = new Date(date);
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        // ================================================================
+        // NAVIGATION
+        // ================================================================
+        document.querySelectorAll('.nav-item').forEach(el => {
+            el.addEventListener('click', function() {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById('page-' + this.dataset.page).classList.add('active');
+            });
+        });
+
+        // ================================================================
+        // DASHBOARD
+        // ================================================================
+        function renderDashboard() {
+            const total = patients.length;
+            const high = patients.filter(p => p.riskLevel === 'Severe' || p.riskLevel === 'Moderately Severe').length;
+            const moderate = patients.filter(p => p.riskLevel === 'Moderate').length;
+            const referrals = patients.filter(p => p.referred).length;
+            const due = patients.filter(p => p.followUpDate && p.followUpDate <= today() && !p.followUpDone).length;
+
+            document.getElementById('totalScreenings').textContent = total;
+            document.getElementById('highRiskCount').textContent = high;
+            document.getElementById('moderateCount').textContent = moderate;
+            document.getElementById('referralCount').textContent = referrals;
+            document.getElementById('dueFollowups').textContent = due;
+            document.getElementById('referralBadge').textContent = referrals;
+            document.getElementById('followupBadge').textContent = due;
+
+            // Risk chart
+            const levels = ['Minimal', 'Mild', 'Moderate', 'Moderately Severe', 'Severe'];
+            const counts = levels.map(l => patients.filter(p => p.riskLevel === l).length);
+            const colors = ['#16a34a', '#3b82f6', '#ca8a04', '#f97316', '#dc2626'];
+            const container = document.getElementById('riskChart');
+            if (total === 0) {
+                container.innerHTML = '<p style="color:#94a3b8;">No data yet.</p>';
+            } else {
+                container.innerHTML = levels.map((l, i) => `
+                            <div class="chart-bar-row">
+                                <span class="label">${l}</span>
+                                <div class="chart-bar-track">
+                                    <div class="chart-bar-fill" style="width:${(counts[i]/total)*100}%;background:${colors[i]};"></div>
+                                </div>
+                                <span style="font-weight:600;font-size:14px;min-width:30px;">${counts[i]}</span>
+                            </div>
+                        `).join('');
+            }
+
+            // Recent list
+            const recent = patients.slice(-5).reverse();
+            const list = document.getElementById('recentList');
+            if (recent.length === 0) {
+                list.innerHTML = '<p style="color:#94a3b8;">No screenings yet.</p>';
+            } else {
+                list.innerHTML = recent.map(p =>
+                    `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+                                <span><strong>${p.id}</strong> – ${p.village || 'N/A'}</span>
+                                <span><span class="risk-tag ${p.riskClass}">${p.riskLevel}</span></span>
+                            </div>`
+                ).join('');
+            }
+        }
+
+        // ================================================================
+        // SCREENING WIZARD
+        // ================================================================
+        function startScreening() {
+            const age = document.getElementById('patientAge').value;
+            const village = document.getElementById('patientVillage').value;
+            if (!age || !village) {
+                alert('Please fill in Age and Village.');
+                return;
+            }
+            currentScreening = {
+                answers: new Array(9).fill(null),
+                step: 0,
+                patient: {
+                    age: age,
+                    gender: document.getElementById('patientGender').value,
+                    village: village,
+                    ashaName: document.getElementById('ashaName').value || 'Unknown ASHA',
+                    screener: document.getElementById('screenerType').value
+                }
+            };
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const idx = currentScreening.step;
+            const container = document.getElementById('questionsContainer');
+            const q = PHQ9_QUESTIONS[idx];
+            const val = currentScreening.answers[idx];
+            container.innerHTML = `
+                        <div class="question-group">
+                            <label style="font-size:18px;">${idx+1}. ${q}</label>
+                            <div class="options">
+                                ${[0,1,2,3].map(opt => `
+                                    <label>
+                                        <input type="radio" name="q${idx}" value="${opt}" ${val===opt?'checked':''} />
+                                        ${['Not at all','Several days','More than half the days','Nearly every day'][opt]}
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+            document.getElementById('qProgress').textContent = `Question ${idx+1} of 9`;
+            // Attach change listeners
+            container.querySelectorAll('input[type="radio"]').forEach(el => {
+                el.addEventListener('change', function() {
+                    currentScreening.answers[idx] = parseInt(this.value);
+                });
+            });
+        }
+
+        function nextQuestion() {
+            const idx = currentScreening.step;
+            if (currentScreening.answers[idx] === null) {
+                alert('Please select an answer.');
+                return;
+            }
+            if (idx < 8) {
+                currentScreening.step++;
+                renderQuestion();
+            } else {
+                // Finished all questions
+                document.getElementById('step2').classList.remove('active');
+                document.getElementById('step3').classList.add('active');
+                showResults();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentScreening.step > 0) {
+                currentScreening.step--;
+                renderQuestion();
+            } else {
+                document.getElementById('step2').classList.remove('active');
+                document.getElementById('step1').classList.add('active');
+            }
+        }
+
+        function showResults() {
+            const totalScore = currentScreening.answers.reduce((a, b) => a + b, 0);
+            const risk = getRisk(totalScore);
+            const container = document.getElementById('resultContainer');
+            container.innerHTML = `
+                        <div class="result-box ${risk.class}">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                                <div>
+                                    <div style="font-size:14px;font-weight:500;color:#475569;">PHQ-9 Score</div>
+                                    <div class="score">${totalScore} / 27</div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-size:14px;font-weight:500;color:#475569;">Risk Level</div>
+                                    <div style="font-size:28px;font-weight:800;">${risk.label}</div>
+                                </div>
+                            </div>
+                            <div class="action-plan">
+                                <strong><i class="fas fa-clipboard-list"></i> Action Plan:</strong>
+                                <p style="margin-top:4px;">${risk.action}</p>
+                                <p style="margin-top:8px;font-size:13px;color:#475569;">
+                                    <i class="fas fa-phone"></i> Tele-MANAS Helpline: <strong>14416</strong>
+                                </p>
+                            </div>
+                        </div>
+                    `;
+            // Store temporarily
+            currentScreening.score = totalScore;
+            currentScreening.risk = risk;
+        }
+
+        function saveScreening() {
+            if (!currentScreening.risk) return;
+            const patient = {
+                id: generateId(),
+                date: today(),
+                age: currentScreening.patient.age,
+                gender: currentScreening.patient.gender,
+                village: currentScreening.patient.village,
+                ashaName: currentScreening.patient.ashaName,
+                screener: currentScreening.patient.screener,
+                score: currentScreening.score,
+                riskLevel: currentScreening.risk.label,
+                riskClass: currentScreening.risk.class,
+                action: currentScreening.risk.action,
+                answers: [...currentScreening.answers],
+                referred: false,
+                referralTo: '',
+                followUpDate: currentScreening.risk.label === 'Severe' || currentScreening.risk.label === 'Moderately Severe' ?
+                    addDays(today(), 2) :
+                    currentScreening.risk.label === 'Moderate' ? addDays(today(), 7) : '',
+                followUpDone: false
+            };
+            patients.push(patient);
+            savePatients();
+            alert('Screening saved! Patient ID: ' + patient.id);
+            resetScreening();
+            // Navigate to dashboard
+            document.querySelector('.nav-item[data-page="dashboard"]').click();
+        }
+
+        function resetScreening() {
+            currentScreening = { answers: [], step: 0 };
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('questionsContainer').innerHTML = '';
+            document.getElementById('resultContainer').innerHTML = '';
+            document.getElementById('patientAge').value = '';
+            document.getElementById('patientVillage').value = '';
+            document.getElementById('ashaName').value = '';
+        }
+
+        // ================================================================
+        // REFERRALS
+        // ================================================================
+        function renderReferrals() {
+            const referred = patients.filter(p => p.referred);
+            const tbody = document.getElementById('referralTableBody');
+            if (referred.length === 0) {
+                tbody.innerHTML =
+                    '<tr><td colspan="7" style="text-align:center;color:#94a3b8;">No referrals yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = referred.map(p => `
+                        <tr>
+                            <td><strong>${p.id}</strong></td>
+                            <td>Age ${p.age} ${p.gender}</td>
+                            <td>${p.village}</td>
+                            <td><span class="risk-tag ${p.riskClass}">${p.riskLevel}</span></td>
+                            <td>${p.referralTo || 'PHC'}</td>
+                            <td><span style="color:#16a34a;">Referred</span></td>
+                            <td>
+                                <button class="btn-sm outline" onclick="alert('Follow-up initiated for ${p.id}')"><i class="fas fa-phone"></i> Call</button>
+                            </td>
+                        </tr>
+                    `).join('');
+        }
+
+        // ================================================================
+        // FOLLOW-UPS
+        // ================================================================
+        function renderFollowups() {
+            const due = patients.filter(p => p.followUpDate && p.followUpDate <= today() && !p.followUpDone);
+            const tbody = document.getElementById('followupTableBody');
+            if (due.length === 0) {
+                tbody.innerHTML =
+                '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No follow-ups due.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = due.map(p => `
+                        <tr>
+                            <td><strong>${p.id}</strong></td>
+                            <td>Age ${p.age} ${p.gender}</td>
+                            <td>${p.date}</td>
+                            <td><span class="risk-tag ${p.riskClass}">${p.riskLevel}</span></td>
+                            <td>${p.followUpDate}</td>
+                            <td>
+                                <button class="btn-sm primary" onclick="completeFollowup('${p.id}')"><i class="fas fa-check"></i> Complete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+        }
+
+        function completeFollowup(id) {
+            const p = patients.find(x => x.id === id);
+            if (p) {
+                p.followUpDone = true;
+                savePatients();
+                alert('Follow-up completed for ' + id);
+                renderFollowups();
+                renderDashboard();
+            }
+        }
+
+        // ================================================================
+        // ADMIN HEATMAP
+        // ================================================================
+        function renderHeatmap() {
+            const grid = document.getElementById('heatmapGrid');
+            const blockData = BLOCKS.map(block => {
+                const blockPatients = patients.filter(p => p.village && p.village.toLowerCase().includes(block
+                .toLowerCase()));
+                const avgScore = blockPatients.length ? blockPatients.reduce((s, p) => s + p.score, 0) / blockPatients
+                    .length : 0;
+                let level = 'unknown';
+                if (avgScore >= 15) level = 'high';
+                else if (avgScore >= 10) level = 'medium';
+                else if (avgScore > 0) level = 'low';
+                return { name: block, level, count: blockPatients.length, avg: avgScore };
+            });
+            grid.innerHTML = blockData.map(b => `
+                        <div class="block-item ${b.level}">
+                            <div class="name">${b.name}</div>
+                            <div class="level">${b.level === 'unknown' ? '—' : b.level.toUpperCase()}</div>
+                            <div style="font-size:12px;opacity:0.8;">${b.count} screened</div>
+                        </div>
+                    `).join('');
+        }
+
+        // ================================================================
+        // MASTER UPDATE
+        // ================================================================
+        function updateUI() {
+            renderDashboard();
+            renderReferrals();
+            renderFollowups();
+            renderHeatmap();
+        }
+
+        // ================================================================
+        // INIT
+        // ================================================================
+        updateUI();
+
+        // Auto-generate some sample data if empty
+        if (patients.length === 0) {
+            const sampleScores = [3, 6, 12, 18, 22, 8, 14, 5, 25, 11];
+            const villages = ['Dharmapuri', 'Krishnagiri', 'Vellore', 'Tirupattur', 'Ranipet', 'Kanchipuram', 'Chengalpattu',
+                'Villupuram', 'Cuddalore', 'Nagapattinam'
+            ];
+            sampleScores.forEach((s, i) => {
+                const risk = getRisk(s);
+                const p = {
+                    id: 'MNS-SAMPLE' + (i + 1),
+                    date: addDays(today(), -i * 3),
+                    age: 25 + i * 4,
+                    gender: i % 2 === 0 ? 'Female' : 'Male',
+                    village: villages[i % villages.length],
+                    ashaName: 'Sample ASHA',
+                    screener: 'asha',
+                    score: s,
+                    riskLevel: risk.label,
+                    riskClass: risk.class,
+                    action: risk.action,
+                    answers: Array(9).fill(0).map(() => Math.floor(Math.random() * 4)),
+                    referred: i % 3 === 0,
+                    referralTo: i % 3 === 0 ? 'PHC ' + (i + 1) : '',
+                    followUpDate: risk.label === 'Severe' || risk.label === 'Moderately Severe' ? addDays(today(), 2 - i) :
+                        risk.label === 'Moderate' ? addDays(today(), 7 - i) : '',
+                    followUpDone: i % 2 === 0
+                };
+                patients.push(p);
+            });
+            savePatients();
+        }
+    </script>
+</body>
+</html>
